@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061323">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fußball-Ticker">
+  <title>Mölders-Tiefbau Fußball-Ticker</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #061323;
+      --card: #0c2036;
+      --card-inner: #0a1929;
+      --border: #24415e;
+      --border-focus: #3b6388;
+      --text: #f3f7fc;
+      --muted: #a9bbce;
+      --accent: #39a9ff;
+      --accent-hover: #71c2ff;
+      --gold: #fbbf24;
+      --win: #36c65b;
+      --draw: #aeb8c4;
+      --loss: #ef3945;
+      --error-bg: rgba(127, 29, 29, 0.24);
+      --error-border: #991b1b;
+      --error-text: #fecaca;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(19, 91, 157, 0.34), transparent 42%),
+        linear-gradient(180deg, #07182b 0%, #06111f 60%, #030b14 100%);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Header */
+    header {
+      background: rgba(4, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid #1d3853;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 12px 20px;
+    }
+
+    .header-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-wrap { display: flex; align-items: center; gap: 12px; }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #1689e8, #07509b);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      box-shadow: 0 4px 18px rgba(20, 139, 235, 0.35);
+      flex-shrink: 0;
+    }
+
+    h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+
+    .sponsor-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(54, 169, 255, 0.13);
+      color: #8ed0ff;
+      border: 1px solid rgba(54, 169, 255, 0.3);
+      margin-left: 8px;
+      display: inline-block;
+    }
+
+    .header-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-key-toggle, .btn-fullscreen {
+      background: #192738;
+      color: #cbd5e1;
+      border: 1px solid #2b3f55;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-key-toggle:hover, .btn-fullscreen:hover {
+      background: #23374d;
+      color: #fff;
+      border-color: #3d5876;
+    }
+
+    .btn-refresh {
+      background: linear-gradient(135deg, #168ff0, #0864bd);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 8px 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 5px 16px rgba(0, 104, 196, 0.25);
+      transition: all 0.15s ease;
+    }
+    .btn-refresh:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn-refresh:active { transform: translateY(0); }
+
+    /* Key Configuration Drawer */
+    #api-key-panel {
+      background: #111a26;
+      border-bottom: 1px solid #24364b;
+      padding: 14px 20px;
+      display: none;
+    }
+    #api-key-panel.is-open { display: block; }
+
+    .key-panel-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .key-input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 280px;
+      flex-wrap: wrap;
+    }
+
+    .key-input {
+      background: #090e15;
+      border: 1px solid #273b50;
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      flex: 1;
+      min-width: 180px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .key-input:focus { border-color: var(--accent); }
+
+    .btn-key-action {
+      background: #1f3044;
+      border: 1px solid #314a66;
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .btn-key-action:hover { background: #283e58; color: #fff; }
+    .btn-key-action.btn-save {
+      background: var(--accent);
+      color: #061323;
+      border: none;
+    }
+    .btn-key-action.btn-save:hover { background: var(--accent-hover); }
+
+    .key-feedback {
+      width: 100%;
+      font-size: 11px;
+      color: var(--muted);
+      min-height: 15px;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px 28px;
+      flex: 1;
+    }
+
+    /* Hero */
+    .hero {
+      background:
+        linear-gradient(90deg, rgba(4, 19, 36, 0.94), rgba(4, 24, 46, 0.76) 58%, rgba(4, 24, 46, 0.28)),
+        radial-gradient(ellipse at 85% 20%, rgba(58, 157, 255, 0.55), transparent 34%),
+        repeating-linear-gradient(165deg, transparent 0 28px, rgba(100, 185, 255, 0.06) 29px 31px),
+        linear-gradient(135deg, #123b62, #071629 75%);
+      border: 1px solid #244c70;
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: inset 0 0 55px rgba(0, 0, 0, 0.24);
+    }
+
+    .hero-kicker {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8acbff;
+      margin-bottom: 4px;
+    }
+
+    .hero h2 { font-size: clamp(22px, 3.6vw, 31px); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .hero p { color: #d3e2f1; font-size: 13px; line-height: 1.45; max-width: 680px; }
+
+    .hero-status {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #45d477;
+      display: inline-block;
+      box-shadow: 0 0 8px #45d477;
+    }
+
+    .live-badge-pill {
+      background: rgba(239, 57, 69, 0.18);
+      border: 1px solid rgba(239, 57, 69, 0.45);
+      color: #ff8f96;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    /* Section Headers */
+    .section-block {
+      margin-bottom: 22px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #9ecfff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .section-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Compact Last Results Strip (4 Cards) */
+    .last-results-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .last-result-card {
+      background: linear-gradient(160deg, rgba(14, 36, 58, 0.96), rgba(6, 18, 32, 0.96));
+      border: 1px solid #224261;
+      border-radius: 14px;
+      padding: 10px 11px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    }
+
+    .last-result-card:before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--club-color, #168ff0);
+    }
+
+    .lr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 9.5px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .lr-club-tag {
+      font-weight: 800;
+      color: #fff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .lr-club-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--club-color, #168ff0);
+      flex-shrink: 0;
+    }
+
+    .lr-match-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lr-teams {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .lr-team {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #e2ecf7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lr-team.is-target {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .lr-score {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(4, 15, 27, 0.75);
+      border: 1px solid rgba(105, 151, 190, 0.24);
+      padding: 4px 8px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .lr-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9.5px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 5px;
+    }
+
+    /* Next Matchday Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: linear-gradient(160deg, rgba(17, 43, 69, 0.98), rgba(7, 22, 38, 0.98));
+      border: 1px solid #24496b;
+      border-radius: 18px;
+      padding: 15px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 9px 24px rgba(0, 0, 0, 0.22);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .card:before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: var(--club-color, #168ff0);
+    }
+    .card:hover {
+      border-color: var(--border-focus);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+    }
+
+    .club-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 2px 0 11px;
+      border-bottom: 1px solid var(--club-color, #2d83c5);
+    }
+
+    .club-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      padding: 5px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 14px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+    .club-badge img { width: 100%; height: 100%; object-fit: contain; }
+
+    .club-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .club-title { font-size: 15.5px; font-weight: 700; color: #fff; }
+    .club-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Match Box */
+    .match-box {
+      margin-top: 11px;
+      background: #182635;
+      border: 1px solid #2a3e54;
+      border-radius: 12px;
+      padding: 11px 10px;
+    }
+    .match-box.is-live {
+      border-color: var(--loss);
+    }
+
+    .match-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.045em;
+      text-transform: uppercase;
+      color: #8bcaff;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 9px;
+    }
+    .match-label.live { color: #ff7b83; }
+
+    .teams-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .team-names {
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .team-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-icon { width: 14px; height: 14px; object-fit: contain; flex-shrink: 0; }
+
+    .kickoff-date {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #9ed4ff;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .kickoff-time {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .match-footer {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #1a2736;
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stats-strip {
+      margin-top: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(6, 19, 35, 0.65);
+      border: 1px solid rgba(105, 151, 190, 0.16);
+      font-size: 10px;
+      color: #b7c9dc;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .stats-subrow {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    /* Chimene Prognose Box */
+    .chimene-box {
+      margin-top: 10px;
+      background: rgba(9, 28, 47, 0.9);
+      border: 1px solid #2b4d6c;
+      border-radius: 11px;
+      padding: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .chimene-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .chimene-tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .chimene-cache-badge {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .chimene-pill {
+      background: var(--gold);
+      color: #061323;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .chimene-text {
+      font-size: 10.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin: 4px 0 8px;
+    }
+
+
+    .prob-strip {
+      display: flex;
+      gap: 6px;
+      margin: 6px 0 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+    }
+    .prob-chip {
+      flex: 1;
+      text-align: center;
+      padding: 4px 5px;
+      border-radius: 6px;
+      background: rgba(6, 19, 35, 0.72);
+      border: 1px solid rgba(105, 151, 190, 0.22);
+      color: #cfe0f2;
+    }
+    .prob-chip strong { color: #fff; font-weight: 800; }
+    .chimene-risk {
+      font-size: 10px;
+      color: #fcd34d;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 7px;
+      padding: 5px 7px;
+      margin-bottom: 7px;
+      line-height: 1.35;
+    }
+
+    .chimene-injuries {
+      font-size: 10px;
+      color: #93c5fd;
+      background: rgba(22, 143, 240, 0.1);
+      border: 1px solid rgba(57, 169, 255, 0.22);
+      border-radius: 7px;
+      padding: 5px 7px;
+      margin-bottom: 7px;
+      line-height: 1.35;
+    }
+
+    .chimene-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      color: var(--muted);
+      border-top: 1px solid #1a2736;
+      padding-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chimene-factor { color: var(--gold); font-weight: 600; }
+
+    .btn-mini-icon {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .btn-mini-icon:hover { color: #fff; }
+
+    .chimene-box.is-error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+    }
+    .chimene-box.is-error .chimene-tag { color: #f87171; }
+
+    .chimene-error-badge {
+      background: rgba(244, 63, 94, 0.2);
+      color: var(--error-text);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .chimene-error-text {
+      color: var(--error-text);
+      font-size: 11px;
+      line-height: 1.4;
+      margin: 6px 0 8px;
+    }
+
+    .btn-retry-tip {
+      background: rgba(244, 63, 94, 0.3);
+      border: 1px solid #f43f5e;
+      color: #fff;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s;
+    }
+    .btn-retry-tip:hover:not(:disabled) { background: rgba(244, 63, 94, 0.45); }
+    .btn-retry-tip:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    footer {
+      border-top: 1px solid #1d3853;
+      padding: 18px 20px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      background: #030b14;
+    }
+
+    @media (max-width: 900px) {
+      .last-results-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      main { padding: 14px 10px 20px; }
+      .last-results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .last-result-card { padding: 9px; }
+      .lr-team { font-size: 10px; }
+      .lr-score { font-size: 14px; padding: 3px 7px; }
+      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .card { padding: 12px 9px; }
+      .hero { padding: 16px 15px; }
+      .hero h2 { font-size: 21px; }
+      .hero p { font-size: 12px; }
+      header { padding: 10px 12px; }
+      .header-inner { gap: 8px; }
+      .header-actions { gap: 5px; }
+      h1 { font-size: 14px; }
+      .header-sub { font-size: 10px; }
+      .sponsor-tag { display: none; }
+      .brand-logo { width: 34px; height: 34px; font-size: 18px; }
+      .btn-key-toggle, .btn-fullscreen { padding: 7px 8px; font-size: 10px; }
+      .btn-refresh { padding: 7px 10px; font-size: 11px; }
+      .club-badge { width: 40px; height: 40px; font-size: 12px; }
+      .club-title { font-size: 13px; }
+      .club-meta { font-size: 9px; }
+      .match-box { padding: 9px 7px; }
+      .match-label { font-size: 8.5px; }
+      .team-names { font-size: 10px; }
+      .kickoff-date { font-size: 9px; }
+      .kickoff-time { font-size: 10.5px; }
+      .chimene-tag { font-size: 8.5px; }
+      .chimene-pill { font-size: 10px; }
+    }
+
+    @media (max-width: 440px) {
+      .cards-grid { grid-template-columns: 1fr; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <div class="brand-logo">⚽</div>
+        <div>
+          <div style="display:flex; align-items:center;">
+            <h1>Mölders-Tiefbau Fußball-Ticker</h1>
+            <span class="sponsor-tag">sponsored by Thoschi</span>
+          </div>
+          <p class="header-sub">Live-Spielstände, Tabellen &amp; KI-Prognosen</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-fullscreen" onclick="toggleFullscreenMode()" id="btn-fullscreen" title="Vollbild umschalten">
+          <span id="fullscreen-icon">⛶</span>
+          <span id="fullscreen-label">Vollbild</span>
+        </button>
+        <button type="button" class="btn-key-toggle" onclick="toggleApiKeyPanel()" id="btn-key-indicator">
+          <span>🔑</span>
+          <span id="key-status-label">Gemini API-Key</span>
+        </button>
+        <button type="button" class="btn-refresh" onclick="loadAllClubData()" aria-label="Spiele aktualisieren">
+          <span>↻</span>
+          <span>Aktualisieren</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="api-key-panel">
+    <div class="key-panel-inner">
+      <div style="font-size:12px; color:#cbd5e1; max-width:280px;">
+        <span style="font-weight:700; color:var(--gold);">Gemini API-Key</span>
+        <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">
+          Lokal im Browser (<code>localStorage</code>) gespeichert.
+        </div>
+      </div>
+      <div class="key-input-group">
+        <input type="password" id="gemini-key-input" class="key-input" placeholder="AIzaSy..." autocomplete="off">
+        <button type="button" class="btn-key-action" onclick="toggleKeyVisibility()" id="btn-toggle-vis" title="Schlüssel anzeigen oder verbergen">👁️</button>
+        <button type="button" class="btn-key-action btn-save" onclick="saveApiKey()">Speichern</button>
+        <button type="button" class="btn-key-action" onclick="clearApiKey()" style="color:#fca5a5;">Löschen</button>
+        <div id="key-feedback" class="key-feedback" aria-live="polite"></div>
+      </div>
+      <div style="font-size:11px;">
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--gold); text-decoration:underline;">
+          Kostenlosen Key erstellen ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="hero-kicker">Deine vier Vereine im Überblick</div>
+      <h2>Dein Spieltag auf einen Blick</h2>
+      <p>Kompakte Übersicht der letzten Ergebnisse sowie ausführliche Vorschau &amp; KI-Prognosen zum nächsten Spieltag.</p>
+      <div class="hero-status">
+        <span><span class="live-dot"></span> <span id="status-text">Verbinde mit OpenLigaDB …</span></span>
+        <span id="live-auto-indicator" class="live-badge-pill" style="display:none;">🔴 Live-Auto-Refresh aktiv (2 Min.)</span>
+        <span id="key-reminder" style="display:none; color:var(--gold);">⚠️ Bitte oben API-Key eintragen für Live-Prognosen.</span>
+      </div>
+    </section>
+
+    <!-- Bereich 1: Kompakte 4er-Übersicht der letzten Spielergebnisse -->
+    <section class="section-block" aria-labelledby="heading-last-results">
+      <div class="section-header">
+        <h3 class="section-title" id="heading-last-results">🏁 Letzte Spielergebnisse</h3>
+        <span class="section-sub">Alle 4 Vereine im Überblick</span>
+      </div>
+      <div id="last-results-container" class="last-results-grid">
+        <p style="color:var(--muted); font-size:12px; grid-column:1 / -1; padding:12px;">
+          Lade letzte Ergebnisse …
+        </p>
+      </div>
+    </section>
+
+    <!-- Bereich 2: Nächster Spieltag mit Formkurve & KI-Prognosen -->
+    <section class="section-block" aria-labelledby="heading-next-matchday">
+      <div class="section-header">
+        <h3 class="section-title" id="heading-next-matchday">📅 Nächster Spieltag &amp; Prognosen</h3>
+        <span class="section-sub">Tabelle, Form &amp; Personal-Check</span>
+      </div>
+      <div id="cards-container" class="cards-grid">
+        <p style="color:var(--muted); font-size:13px; grid-column:1 / -1; padding:30px; text-align:center;">
+          Lade Spieldaten der 4 Vereine …
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Mölders-Tiefbau Fußball-Ticker · by Thoschi · Datenquelle: OpenLigaDB &amp; Gemini
+  </footer>
+
+  <script>
+    const TARGET_CLUBS = [
+      {
+        id: "hsv",
+        name: "Hamburger SV",
+        short: "HSV",
+        patterns: [/\bhamburger\s+sv\b/i, /\bhsv\b/i, /\bhamburg\b/i],
+        color: "#1685d5",
+        badgeBg: "rgba(22, 133, 213, 0.16)",
+        fallbackLogo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Hamburger_SV_Logo.svg/100px-Hamburger_SV_Logo.svg.png",
+        nickname: "Die Rothosen"
+      },
+      {
+        id: "werder",
+        name: "SV Werder Bremen",
+        short: "SVW",
+        patterns: [/\bwerder\s+bremen\b/i, /\bsv\s+werder\b/i, /\bwerder\b/i],
+        color: "#00a878",
+        badgeBg: "rgba(0, 168, 120, 0.16)",
+        fallbackLogo: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/SV_Werder_Bremen_Logo.svg/100px-SV_Werder_Bremen_Logo.svg.png",
+        nickname: "Die Werderaner"
+      },
+      {
+        id: "koeln",
+        name: "1. FC Köln",
+        short: "KOE",
+        patterns: [/\b1\.\s*fc\s*k[öo]ln\b/i, /\bfc\s*k[öo]ln\b/i, /\bk[öo]ln\b/i],
+        color: "#e30613",
+        badgeBg: "rgba(227, 6, 19, 0.16)",
+        fallbackLogo: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/1._FC_K%C3%B6ln_Logo.svg/100px-1._FC_K%C3%B6ln_Logo.svg.png",
+        nickname: "Die Geißböcke"
+      },
+      {
+        id: "stpauli",
+        name: "FC St. Pauli",
+        short: "STP",
+        patterns: [/\bfc\s*st\.?\s*pauli\b/i, /\bst\.?\s*pauli\b/i],
+        color: "#8b5a2b",
+        badgeBg: "rgba(139, 90, 43, 0.20)",
+        fallbackLogo: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/FC_St._Pauli_Logo_%282023%29.svg/100px-FC_St._Pauli_Logo_%282023%29.svg.png",
+        nickname: "Kiezkicker"
+      }
+    ];
+
+    const STORAGE_KEY_API = "moelders_gemini_key";
+    const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+    const MODEL_CACHE_TTL_MS = 60 * 60 * 1000;
+    const LIVE_REFRESH_INTERVAL_MS = 2 * 60 * 1000;
+    const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+
+    let discoveredModelsCache = null;
+    let liveRefreshTimer = null;
+    let rateLimitCooldownUntil = 0;
+    const matchMetaStore = new Map();
+    const $ = id => document.getElementById(id);
+
+    /* Service Worker registrieren (für echte PWA-Installation & Offline-Shell) */
+    function initPwaMetadata() {
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(err => {
+            console.warn("Service Worker Registrierung fehlgeschlagen:", err);
+          });
+        });
+      }
+    }
+
+    /* Vollbild-Steuerung */
+    function updateFullscreenButtonUI() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const iconEl = $("fullscreen-icon");
+      const labelEl = $("fullscreen-label");
+      if (iconEl) iconEl.textContent = isFs ? "🗗" : "⛶";
+      if (labelEl) labelEl.textContent = isFs ? "Beenden" : "Vollbild";
+    }
+
+    async function requestAppFullscreen() {
+      const el = document.documentElement;
+      try {
+        if (el.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+          await el.webkitRequestFullscreen();
+        }
+      } catch {
+        // Browser blockieren automatisches Vollbild ohne direkte Nutzer-Geste
+      }
+      updateFullscreenButtonUI();
+    }
+
+    async function toggleFullscreenMode() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      try {
+        if (!isFs) {
+          await requestAppFullscreen();
+        } else if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          await document.webkitExitFullscreen();
+        }
+      } catch (e) {
+        console.warn("Vollbild-Umschaltung nicht möglich:", e);
+      }
+      updateFullscreenButtonUI();
+    }
+
+    document.addEventListener("fullscreenchange", updateFullscreenButtonUI);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenButtonUI);
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function normalizeTeam(name) {
+      return String(name || "")
+        .toLocaleLowerCase("de-DE")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function matchesClub(teamName, club) {
+      if (!teamName) return false;
+      return club.patterns.some(regex => regex.test(teamName));
+    }
+
+    function formatDate(timestamp) {
+      return new Intl.DateTimeFormat("de-DE", {
+        weekday: "short",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      }).format(new Date(timestamp));
+    }
+
+    function formatShortDate(timestamp) {
+      return new Intl.DateTimeFormat("de-DE", {
+        day: "2-digit",
+        month: "2-digit"
+      }).format(new Date(timestamp));
+    }
+
+    function formatTime(timestamp) {
+      return new Intl.DateTimeFormat("de-DE", {
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(new Date(timestamp)) + " Uhr";
+    }
+
+    function formatShortTime(timestamp) {
+      return new Intl.DateTimeFormat("de-DE", {
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(new Date(timestamp));
+    }
+
+    function getCountdown(timestamp) {
+      const diff = timestamp - Date.now();
+      if (diff <= 0) return "🔴 LIVE / HEUTE";
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      if (days === 0) return `in ${hours} Std.`;
+      if (days === 1) return "Morgen";
+      return `In ${days} Tagen`;
+    }
+
+    /* API-Key Management */
+    function getSavedApiKey() {
+      try {
+        return localStorage.getItem(STORAGE_KEY_API) || "";
+      } catch {
+        return "";
+      }
+    }
+
+    function setKeyFeedback(message, isError = false) {
+      const el = $("key-feedback");
+      if (!el) return;
+      el.textContent = message;
+      el.style.color = isError ? "#fca5a5" : "#65e58a";
+    }
+
+    function updateKeyStatusUI() {
+      const key = getSavedApiKey();
+      const statusLabel = $("key-status-label");
+      const reminder = $("key-reminder");
+      const keyInput = $("gemini-key-input");
+
+      if (key) {
+        statusLabel.textContent = "API-Key: Aktiv ✓";
+        statusLabel.style.color = "#34d399";
+        reminder.style.display = "none";
+        keyInput.value = key;
+      } else {
+        statusLabel.textContent = "API-Key eintragen";
+        statusLabel.style.color = "var(--gold)";
+        reminder.style.display = "inline";
+        keyInput.value = "";
+      }
+    }
+
+    function toggleApiKeyPanel() {
+      $("api-key-panel").classList.toggle("is-open");
+    }
+
+    function toggleKeyVisibility() {
+      const input = $("gemini-key-input");
+      input.type = input.type === "password" ? "text" : "password";
+    }
+
+    function saveApiKey() {
+      const val = $("gemini-key-input").value.trim();
+      if (!val) {
+        setKeyFeedback("Bitte zuerst einen gültigen Gemini-API-Key eingeben.", true);
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY_API, val);
+        discoveredModelsCache = null;
+        rateLimitCooldownUntil = 0;
+        updateKeyStatusUI();
+        setKeyFeedback("API-Key gespeichert. Lade Prognosen …");
+        loadAllClubData();
+      } catch (e) {
+        setKeyFeedback("Speichern fehlgeschlagen: " + e.message, true);
+      }
+    }
+
+    function clearApiKey() {
+      try {
+        localStorage.removeItem(STORAGE_KEY_API);
+        discoveredModelsCache = null;
+        updateKeyStatusUI();
+        setKeyFeedback("API-Key entfernt.");
+        loadAllClubData();
+      } catch {
+        setKeyFeedback("Löschen fehlgeschlagen.", true);
+      }
+    }
+
+    /* Team-Statistiken & Formkurve aus OpenLigaDB berechnen */
+    function computeTeamStats(teamName, leagueMatches, tableRows) {
+      const targetNorm = normalizeTeam(teamName);
+      const tableEntry = (tableRows || []).find(row => {
+        const rowNorm = normalizeTeam(row.teamName || row.shortName);
+        return rowNorm === targetNorm || rowNorm.includes(targetNorm) || targetNorm.includes(rowNorm);
+      }) || null;
+
+      const played = (leagueMatches || [])
+        .filter(m => m.finished && m.homeScore !== null && m.awayScore !== null)
+        .filter(m => {
+          const h = normalizeTeam(m.home);
+          const a = normalizeTeam(m.away);
+          return h === targetNorm || a === targetNorm || h.includes(targetNorm) || a.includes(targetNorm);
+        })
+        .sort((a, b) => a.date - b.date);
+
+      const lastFiveMatches = played.slice(-5);
+      const recentFive = lastFiveMatches.map(m => {
+        const isHome = normalizeTeam(m.home).includes(targetNorm) || targetNorm.includes(normalizeTeam(m.home));
+        const gf = isHome ? m.homeScore : m.awayScore;
+        const ga = isHome ? m.awayScore : m.homeScore;
+        if (gf > ga) return "S";
+        if (gf < ga) return "N";
+        return "U";
+      });
+      const recentResultsDetail = lastFiveMatches.map(m => {
+        const isHome = normalizeTeam(m.home).includes(targetNorm) || targetNorm.includes(normalizeTeam(m.home));
+        const gf = isHome ? m.homeScore : m.awayScore;
+        const ga = isHome ? m.awayScore : m.homeScore;
+        const opp = isHome ? m.away : m.home;
+        const tag = isHome ? "H" : "A";
+        return `${tag} vs ${opp} ${gf}:${ga}`;
+      });
+
+      let homeW = 0, homeD = 0, homeL = 0, awayW = 0, awayD = 0, awayL = 0;
+      played.forEach(m => {
+        const isHome = normalizeTeam(m.home).includes(targetNorm) || targetNorm.includes(normalizeTeam(m.home));
+        const gf = isHome ? m.homeScore : m.awayScore;
+        const ga = isHome ? m.awayScore : m.homeScore;
+        if (isHome) {
+          if (gf > ga) homeW++; else if (gf < ga) homeL++; else homeD++;
+        } else {
+          if (gf > ga) awayW++; else if (gf < ga) awayL++; else awayD++;
+        }
+      });
+
+      return {
+        rank: tableEntry?.rank ?? null,
+        points: tableEntry?.points ?? null,
+        matches: tableEntry?.matches ?? played.length,
+        goalsFor: tableEntry?.goals ?? null,
+        goalsAgainst: tableEntry?.opponentGoals ?? null,
+        goalDiff: tableEntry?.goalDiff ?? null,
+        form: recentFive.length ? recentFive.join("-") : "k.A.",
+        recentDetail: recentResultsDetail.length ? recentResultsDetail.join("; ") : "k.A.",
+        homeRecord: `${homeW}S-${homeD}U-${homeL}N`,
+        awayRecord: `${awayW}S-${awayD}U-${awayL}N`
+      };
+    }
+
+    function formatStatsSummary(stats, isHomeRole) {
+      const rankPart = stats.rank ? `Platz ${stats.rank} (${stats.points} Pkt, ${stats.goalsFor}:${stats.goalsAgainst} Tore)` : "Tabelle n.v.";
+      const splitPart = isHomeRole ? `Heim ${stats.homeRecord}` : `Auswärts ${stats.awayRecord}`;
+      return `${rankPart} · Form: ${stats.form} · ${splitPart} · Letzte Ergebnisse: ${stats.recentDetail}`;
+    }
+
+    /* JSON sicher aus Gemini-Antwort extrahieren */
+    function extractJsonFromText(rawText) {
+      const cleaned = String(rawText || "").replace(/```json|```/gi, "").trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch {
+        const firstBrace = cleaned.indexOf("{");
+        const lastBrace = cleaned.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+        }
+        throw new Error("KI-Antwort enthielt kein gültiges JSON.");
+      }
+    }
+
+    /* Verfügbare Modelle dynamisch über den API-Key ermitteln (mit 1h TTL) */
+    async function getAvailableModelsForKey(apiKey) {
+      if (
+        discoveredModelsCache &&
+        discoveredModelsCache.key === apiKey &&
+        (Date.now() - discoveredModelsCache.fetchedAt) < MODEL_CACHE_TTL_MS
+      ) {
+        return discoveredModelsCache.models;
+      }
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (!res.ok) return FALLBACK_MODELS;
+        const data = await res.json();
+        const models = Array.isArray(data.models) ? data.models : [];
+
+        const validNames = models
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+          .map(m => String(m.name || "").replace(/^models\//, ""))
+          .filter(name =>
+            name.startsWith("gemini-") &&
+            !name.includes("embedding") &&
+            !name.includes("imagen") &&
+            !name.includes("veo") &&
+            !name.includes("tts") &&
+            !name.includes("robotics") &&
+            !name.includes("computer-use") &&
+            !name.includes("deep-research")
+          );
+
+        const rankModel = name => {
+          if (name === "gemini-2.5-flash") return 1;
+          if (name === "gemini-2.5-flash-lite") return 2;
+          if (name.includes("flash-lite")) return 3;
+          if (name.includes("flash")) return 4;
+          if (name.includes("pro")) return 5;
+          return 10;
+        };
+
+        const sorted = [...new Set(validNames)].sort((a, b) => rankModel(a) - rankModel(b));
+        const chosen = sorted.length ? sorted.slice(0, 4) : FALLBACK_MODELS;
+        discoveredModelsCache = { key: apiKey, models: chosen, fetchedAt: Date.now() };
+        return chosen;
+      } catch {
+        return FALLBACK_MODELS;
+      }
+    }
+
+    /* Gemini-Prognose mit automatischer Modell-Erkennung */
+    async function callGeminiApiDirectly(prompt, apiKey) {
+      const models = await getAvailableModelsForKey(apiKey);
+      let lastError = null;
+
+      for (const model of models) {
+        const attempts = [
+          { useSearch: true, useJsonMime: false },
+          { useSearch: false, useJsonMime: true }
+        ];
+
+        for (const attempt of attempts) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const bodyPayload = {
+              contents: [{ parts: [{ text: prompt }] }],
+              systemInstruction: {
+                parts: [{
+                  text: 'Du bist Chimene, eine objektive Fußball-Analystin für Mölders-Tiefbau (sponsored by Thoschi). Vermeide überoptimistische Favoritentipps (Sieg-Bias). Schätze zuerst realistische 1X2-Wahrscheinlichkeiten (Summe = 100), prüfe das größte Risiko für den Favoriten (z.B. Konterstärke, Auswärtsschwäche, Torflaute) und leite erst dann ein konservatives Ergebnis ab. Bei knappen Duellen bevorzuge Unentschieden (z.B. 1:1). Antworte ausschließlich mit einem gültigen JSON-Objekt ohne Markdown: {"probHome":40,"probDraw":30,"probAway":30,"doubleChance":"1X","tip":"1:1","confidence":60,"reason":"Objektive Begründung max 3 Sätze inkl. Form & Risiko.","injuries":"Kurzinfo zu Ausfällen/Sperren oder Keine größeren Ausfälle bekannt","risk":"Größtes Risiko für den Favoriten","keyFactor":"Schlüsselfaktor"}'
+                }]
+              }
+            };
+
+            if (attempt.useSearch) {
+              bodyPayload.tools = [{ googleSearch: {} }];
+            }
+            if (attempt.useJsonMime) {
+              bodyPayload.generationConfig = { responseMimeType: "application/json" };
+            }
+
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(bodyPayload)
+            });
+
+            if (!res.ok) {
+              const errData = await res.json().catch(() => ({}));
+              const errMsg = errData?.error?.message || `HTTP ${res.status}`;
+
+              if (attempt.useSearch && (res.status === 400 || res.status === 429 || errMsg.toLowerCase().includes("quota"))) {
+                lastError = new Error(errMsg);
+                continue;
+              }
+
+              if (res.status === 404) {
+                lastError = new Error(`Modell ${model} nicht verfügbar.`);
+                break;
+              }
+
+              if (res.status === 429 || errMsg.toLowerCase().includes("quota")) {
+                rateLimitCooldownUntil = Date.now() + 45 * 1000;
+                const rateErr = new Error(`Rate-Limit bei ${model} erreicht (429). Bitte 45 Sekunden warten.`);
+                rateErr.isRateLimit = true;
+                throw rateErr;
+              }
+
+              throw new Error(errMsg);
+            }
+
+            const data = await res.json();
+            const candidate = data?.candidates?.[0];
+            const parts = candidate?.content?.parts || [];
+            const rawText = parts.map(p => p.text || "").join("").trim();
+            if (!rawText) throw new Error("Leere Antwort von der Gemini-API erhalten.");
+
+            const parsed = extractJsonFromText(rawText);
+            const hasGrounding = Boolean(candidate?.groundingMetadata?.webSearchQueries?.length || candidate?.groundingMetadata?.groundingChunks?.length);
+            parsed.grounded = hasGrounding;
+            return parsed;
+          } catch (e) {
+            lastError = e;
+            if (e.isRateLimit) throw e;
+            if (!attempt.useSearch) break;
+          }
+        }
+      }
+
+      throw lastError || new Error("Kein kompatibles Gemini-Modell für diesen API-Key gefunden.");
+    }
+
+    function readCachedPrediction(matchId) {
+      const cacheKey = `chimene_v3_cache_${matchId}`;
+      try {
+        const raw = localStorage.getItem(cacheKey);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.data || !parsed.savedAt) return null;
+        if (Date.now() - parsed.savedAt > CACHE_TTL_MS) {
+          localStorage.removeItem(cacheKey);
+          return null;
+        }
+        return { data: parsed.data, savedAt: parsed.savedAt };
+      } catch {
+        return null;
+      }
+    }
+
+    function writeCachedPrediction(matchId, tipData) {
+      const cacheKey = `chimene_v3_cache_${matchId}`;
+      const savedAt = Date.now();
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({
+          savedAt,
+          data: tipData
+        }));
+      } catch {}
+      return savedAt;
+    }
+
+    function startRetryCooldown(btn, seconds) {
+      if (!btn) return;
+      let remaining = seconds;
+      btn.disabled = true;
+      btn.textContent = `⏳ Warten (${remaining}s)`;
+      const timer = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.textContent = "↻ Erneut versuchen";
+        } else {
+          btn.textContent = `⏳ Warten (${remaining}s)`;
+        }
+      }, 1000);
+    }
+
+    async function requestPredictionForMatch(matchId, forceRefresh = false) {
+      const box = $(`chimene-box-${matchId}`);
+      const meta = matchMetaStore.get(String(matchId));
+      if (!box || !meta) return false;
+
+      const { homeTeam, awayTeam, league, dateStr, homeStats, awayStats } = meta;
+
+      if (!forceRefresh) {
+        const cached = readCachedPrediction(matchId);
+        if (cached) {
+          renderPredictionSuccess(box, cached.data, matchId, cached.savedAt, true);
+          return false;
+        }
+      } else {
+        try { localStorage.removeItem(`chimene_v3_cache_${matchId}`); } catch {}
+      }
+
+      const apiKey = getSavedApiKey();
+      if (!apiKey) {
+        box.className = "chimene-box is-error";
+        box.innerHTML = `
+          <div class="chimene-head">
+            <span class="chimene-tag">🔑 API-Key erforderlich</span>
+            <span class="chimene-error-badge">Kein Offline-Tipp</span>
+          </div>
+          <p class="chimene-error-text">Für echte KI-Prognosen inkl. Verletzten-Check wird ein Google Gemini API-Key benötigt.</p>
+          <div class="chimene-meta">
+            <span>Kostenlos &amp; direkt im Browser</span>
+            <button type="button" class="btn-retry-tip" data-action="open-key">Key jetzt eintragen</button>
+          </div>
+        `;
+        return false;
+      }
+
+      box.className = "chimene-box";
+      box.innerHTML = `
+        <div class="chimene-head">
+          <span class="chimene-tag">💡 KI-Prognose</span>
+          <span class="chimene-pill">...</span>
+        </div>
+        <p class="chimene-text" style="color:var(--muted)">Prüfe Tabelle, Formkurve &amp; Verletztenlisten …</p>
+      `;
+
+      try {
+        const prompt = [
+          `Analysiere das kommende Fußballspiel in der ${league} am ${dateStr}: ${homeTeam} (Heim) gegen ${awayTeam} (Auswärts).`,
+          `Aktuelle Saison-, Tabellen- und exakte Ergebnisdaten (H=Heim, A=Auswärts) aus OpenLigaDB:`,
+          `- ${homeTeam}: ${formatStatsSummary(homeStats, true)}`,
+          `- ${awayTeam}: ${formatStatsSummary(awayStats, false)}`,
+          `Berücksichtige außerdem aktuelle Verletztenlisten, Sperren, englische Wochen/Belastung und den direkten Spielstil.`,
+          `Wichtiger Gegen-Check: Vermeide blinde Favoritentipps! Schätze zuerst die prozentualen Wahrscheinlichkeiten ("probHome", "probDraw", "probAway", Summe = 100) und eine sinnvolle Doppelte Chance ("doubleChance", z.B. "1X", "X2" oder "12").`,
+          `Benenne im Feld "risk" das größte Risiko für den Favoriten und leite erst danach eine realistische Ergebnisprognose ("tip", bei engen Spielen eher Remis wie "1:1"), einen konservativen Vertrauenswert ("confidence", 45-80), die Begründung ("reason", max. 3 Sätze), Ausfälle ("injuries") und den Schlüsselfaktor ("keyFactor") als JSON ab.`
+        ].join("\n");
+
+        const tipData = await callGeminiApiDirectly(prompt, apiKey);
+        const savedAt = writeCachedPrediction(matchId, tipData);
+        renderPredictionSuccess(box, tipData, matchId, savedAt, false);
+        return true;
+      } catch (err) {
+        const waitSec = err.isRateLimit ? Math.max(15, Math.ceil((rateLimitCooldownUntil - Date.now()) / 1000)) : 0;
+        box.className = "chimene-box is-error";
+        box.innerHTML = `
+          <div class="chimene-head">
+            <span class="chimene-tag">⚠️ Prognose fehlgeschlagen</span>
+            <span class="chimene-error-badge">Kein Offline-Tipp</span>
+          </div>
+          <p class="chimene-error-text">${escapeHtml(err.message)}</p>
+          <div class="chimene-meta">
+            <span style="color:#fca5a5; font-size:10px;">Nur echte KI-Analysen</span>
+            <button type="button" class="btn-retry-tip" data-action="retry-tip" data-match-id="${escapeHtml(matchId)}">
+              ↻ Erneut versuchen
+            </button>
+          </div>
+        `;
+        if (waitSec > 0) {
+          const retryBtn = box.querySelector('[data-action="retry-tip"]');
+          startRetryCooldown(retryBtn, waitSec);
+        }
+        return true;
+      }
+    }
+
+    function renderPredictionSuccess(box, tipData, matchId, savedAt, fromCache) {
+      box.className = "chimene-box";
+      const confidence = Number.isFinite(Number(tipData.confidence)) ? `${Number(tipData.confidence)}% Vertrauen` : "Prognose";
+      const liveSourceBadge = tipData.grounded ? " · 🌐 Live-Check" : "";
+      const timeBadge = savedAt ? ` · ${fromCache ? "Cache " : ""}${formatShortTime(savedAt)} Uhr` : "";
+      const hasProbs = Number.isFinite(Number(tipData.probHome)) && Number.isFinite(Number(tipData.probDraw)) && Number.isFinite(Number(tipData.probAway));
+      const dcBadge = tipData.doubleChance ? ` · DC: ${escapeHtml(tipData.doubleChance)}` : "";
+      const probsHtml = hasProbs
+        ? `<div class="prob-strip">
+            <div class="prob-chip">1: <strong>${Number(tipData.probHome)}%</strong></div>
+            <div class="prob-chip">X: <strong>${Number(tipData.probDraw)}%</strong></div>
+            <div class="prob-chip">2: <strong>${Number(tipData.probAway)}%</strong></div>
+          </div>`
+        : "";
+      const riskHtml = tipData.risk
+        ? `<div class="chimene-risk">⚠️ <strong>Risiko:</strong> ${escapeHtml(tipData.risk)}</div>`
+        : "";
+      const injuriesHtml = tipData.injuries
+        ? `<div class="chimene-injuries">🩺 <strong>Personal:</strong> ${escapeHtml(tipData.injuries)}</div>`
+        : "";
+
+      box.innerHTML = `
+        <div class="chimene-head">
+          <span class="chimene-tag">💡 KI-Prognose${liveSourceBadge}${dcBadge}<span class="chimene-cache-badge">${escapeHtml(timeBadge)}</span></span>
+          <span class="chimene-pill">${escapeHtml(tipData.tip || "Tipp")}</span>
+        </div>
+        ${probsHtml}
+        <p class="chimene-text">${escapeHtml(tipData.reason || "")}</p>
+        ${riskHtml}
+        ${injuriesHtml}
+        <div class="chimene-meta">
+          <span class="chimene-factor">⚡ ${escapeHtml(tipData.keyFactor || "Taktik")}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-family:'JetBrains Mono',monospace;">${escapeHtml(confidence)}</span>
+            <button type="button" class="btn-mini-icon" data-action="refresh-tip" data-match-id="${escapeHtml(matchId)}" title="Neu analysieren">↻</button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* OpenLigaDB Abfragen (Spiele + Tabelle) */
+    async function fetchLeagueBundle(league) {
+      const now = new Date();
+      const curYear = (now.getMonth() >= 6) ? now.getFullYear() : now.getFullYear() - 1;
+      const yearsToTry = [curYear, curYear - 1];
+      let lastFetchError = null;
+
+      for (const year of yearsToTry) {
+        try {
+          const [matchRes, tableRes] = await Promise.all([
+            fetch(`https://api.openligadb.de/getmatchdata/${league}/${year}`, { headers: { Accept: "application/json" } }),
+            fetch(`https://api.openligadb.de/getbltable/${league}/${year}`, { headers: { Accept: "application/json" } }).catch(() => null)
+          ]);
+
+          if (!matchRes.ok) {
+            lastFetchError = `HTTP ${matchRes.status} (${league}/${year})`;
+            continue;
+          }
+
+          const data = await matchRes.json();
+          if (!Array.isArray(data) || data.length === 0) {
+            lastFetchError = `Leere Spielplandaten (${league}/${year})`;
+            continue;
+          }
+
+          let tableRows = [];
+          if (tableRes && tableRes.ok) {
+            const rawTable = await tableRes.json().catch(() => []);
+            if (Array.isArray(rawTable) && rawTable.length > 0) {
+              tableRows = rawTable.map((row, idx) => ({
+                rank: idx + 1,
+                teamName: row.teamName || "",
+                shortName: row.shortName || "",
+                points: Number(row.points ?? 0),
+                matches: Number(row.matches ?? 0),
+                goals: Number(row.goals ?? 0),
+                opponentGoals: Number(row.opponentGoals ?? 0),
+                goalDiff: Number(row.goalDiff ?? 0)
+              }));
+            }
+          }
+
+          const matches = data.map(m => {
+            const results = Array.isArray(m.matchResults) ? m.matchResults : [];
+            const finalRes = results
+              .filter(r => Number(r.resultOrderID) >= 2 || Number(r.resultTypeID) === 2)
+              .sort((a, b) => Number(b.resultOrderID) - Number(a.resultOrderID))[0] || null;
+
+            const date = new Date(m.matchDateTimeUTC || m.matchDateTime).getTime();
+            const currentTs = Date.now();
+            const finished = !!m.matchIsFinished;
+            const isLive = !finished && (currentTs >= date) && (currentTs <= date + 125 * 60 * 1000);
+
+            return {
+              matchID: m.matchID,
+              leagueKey: league,
+              leagueName: league === "bl1" ? "1. Bundesliga" : "2. Bundesliga",
+              date,
+              home: m.team1?.teamName || "Heimteam",
+              homeIcon: m.team1?.teamIconUrl || "",
+              away: m.team2?.teamName || "Auswärtsteam",
+              awayIcon: m.team2?.teamIconUrl || "",
+              homeScore: finalRes?.pointsTeam1 != null ? Number(finalRes.pointsTeam1) : null,
+              awayScore: finalRes?.pointsTeam2 != null ? Number(finalRes.pointsTeam2) : null,
+              finished,
+              isLive,
+              stadium: m.location?.locationStadium || "",
+              group: m.group?.groupName || "Spieltag"
+            };
+          });
+
+          return { leagueKey: league, matches, tableRows, error: null };
+        } catch (e) {
+          lastFetchError = e?.message || "Netzwerkfehler bei OpenLigaDB";
+        }
+      }
+
+      return { leagueKey: league, matches: [], tableRows: [], error: lastFetchError };
+    }
+
+    function renderIconImg(src, fallbackSrc) {
+      const primary = src || fallbackSrc || "";
+      if (!primary) return "";
+      const safePrimary = escapeHtml(primary);
+      const safeFallback = escapeHtml(fallbackSrc || "");
+      const onErr = safeFallback && primary !== safeFallback
+        ? `this.onerror=null;this.src='${safeFallback}';`
+        : "this.style.display='none';";
+      return `<img src="${safePrimary}" class="mini-icon" alt="" loading="lazy" onerror="${onErr}">`;
+    }
+
+    /* Kompakte Karte für Bereich 1: Letztes Spielergebnis */
+    function renderCompactLastResultCard(club, lastMatch) {
+      if (!lastMatch) {
+        return `
+          <div class="last-result-card" style="--club-color:${club.color}">
+            <div class="lr-top">
+              <span class="lr-club-tag"><span class="lr-club-dot"></span>${escapeHtml(club.short)}</span>
+              <span>—</span>
+            </div>
+            <p style="font-size:11px; color:var(--muted);">Kein Ergebnis verfügbar</p>
+          </div>
+        `;
+      }
+
+      const isHome = matchesClub(lastMatch.home, club);
+      const isAway = matchesClub(lastMatch.away, club);
+      const homeIconHtml = renderIconImg(lastMatch.homeIcon, isHome ? club.fallbackLogo : "");
+      const awayIconHtml = renderIconImg(lastMatch.awayIcon, isAway ? club.fallbackLogo : "");
+      const scoreDisplay = (lastMatch.homeScore !== null && lastMatch.awayScore !== null)
+        ? `${lastMatch.homeScore}:${lastMatch.awayScore}`
+        : "-:-";
+
+      return `
+        <div class="last-result-card" style="--club-color:${club.color}">
+          <div class="lr-top">
+            <span class="lr-club-tag"><span class="lr-club-dot"></span>${escapeHtml(club.short)}</span>
+            <span>${escapeHtml(lastMatch.group)}</span>
+          </div>
+          <div class="lr-match-row">
+            <div class="lr-teams">
+              <div class="lr-team ${isHome ? "is-target" : ""}">
+                ${homeIconHtml}
+                <span>${escapeHtml(lastMatch.home)}</span>
+              </div>
+              <div class="lr-team ${isAway ? "is-target" : ""}">
+                ${awayIconHtml}
+                <span>${escapeHtml(lastMatch.away)}</span>
+              </div>
+            </div>
+            <div class="lr-score">${scoreDisplay}</div>
+          </div>
+          <div class="lr-bottom">
+            <span>📅 ${formatShortDate(lastMatch.date)}</span>
+            <span>${isHome ? "Heim" : "Auswärts"}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    /* Nächstes Spiel + KI-Prognose für Bereich 2 */
+    function renderNextMatchHTML(game, club, leagueBundle) {
+      if (!game) {
+        return `<p style="color:var(--muted); font-size:12px; padding:12px 0;">Noch kein nächstes Spiel angesetzt.</p>`;
+      }
+
+      const isHome = matchesClub(game.home, club);
+      const homeIconHtml = renderIconImg(game.homeIcon, isHome ? club.fallbackLogo : "");
+      const awayIconHtml = renderIconImg(game.awayIcon, !isHome ? club.fallbackLogo : "");
+
+      const homeStats = computeTeamStats(game.home, leagueBundle?.matches, leagueBundle?.tableRows);
+      const awayStats = computeTeamStats(game.away, leagueBundle?.matches, leagueBundle?.tableRows);
+
+      matchMetaStore.set(String(game.matchID), {
+        homeTeam: game.home,
+        awayTeam: game.away,
+        league: game.leagueName,
+        dateStr: formatDate(game.date),
+        homeStats,
+        awayStats
+      });
+
+      const liveClass = game.isLive ? " is-live" : "";
+      const homeRankTag = homeStats.rank ? ` (#${homeStats.rank})` : "";
+      const awayRankTag = awayStats.rank ? ` (#${awayStats.rank})` : "";
+
+      const ownStats = isHome ? homeStats : awayStats;
+      const oppStats = isHome ? awayStats : homeStats;
+      const ownSplitLabel = isHome ? `Heim: ${ownStats.homeRecord}` : `Auswärts: ${ownStats.awayRecord}`;
+      const oppSplitLabel = isHome ? `Gegner Ausw.: ${oppStats.awayRecord}` : `Gegner Heim: ${oppStats.homeRecord}`;
+      const liveScoreHint = game.isLive && game.homeScore !== null && game.awayScore !== null
+        ? ` · Stand ${game.homeScore}:${game.awayScore}`
+        : "";
+
+      return `
+        <div class="match-box${liveClass}">
+          <div class="match-label ${game.isLive ? "live" : ""}">
+            <span>${game.isLive ? "🔴 LIVE IM SPIEL" + liveScoreHint : escapeHtml(game.group)}</span>
+            <span>${getCountdown(game.date)}</span>
+          </div>
+          <div class="teams-row">
+            <div class="team-names">
+              <div class="team-item">
+                ${homeIconHtml}
+                <span style="color:#fff; font-weight:700;">${escapeHtml(game.home)}${escapeHtml(homeRankTag)}</span>
+              </div>
+              <div style="font-size:11px; color:var(--muted); margin:2px 0 2px 20px;">gegen</div>
+              <div class="team-item">
+                ${awayIconHtml}
+                <span style="color:#fff; font-weight:700;">${escapeHtml(game.away)}${escapeHtml(awayRankTag)}</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div class="kickoff-date">${formatDate(game.date)}</div>
+              <div class="kickoff-time">${formatTime(game.date)}</div>
+            </div>
+          </div>
+          <div class="stats-strip">
+            <div class="stats-row">
+              <span>${escapeHtml(club.short)} Form: <strong>${escapeHtml(ownStats.form)}</strong></span>
+              <span>Gegner Form: <strong>${escapeHtml(oppStats.form)}</strong></span>
+            </div>
+            <div class="stats-subrow">
+              <span>${escapeHtml(ownSplitLabel)}</span>
+              <span>${escapeHtml(oppSplitLabel)}</span>
+            </div>
+          </div>
+          ${game.stadium ? `<div class="match-footer"><span>📍 ${escapeHtml(game.stadium)}</span></div>` : ""}
+        </div>
+
+        <div class="chimene-box" id="chimene-box-${escapeHtml(game.matchID)}">
+          <div class="chimene-head">
+            <span class="chimene-tag">💡 KI-Prognose</span>
+            <span class="chimene-pill">...</span>
+          </div>
+          <p class="chimene-text" style="color:var(--muted)">Warte auf Analyse-Slot …</p>
+        </div>
+      `;
+    }
+
+    function resolveClubLogo(club, clubMatches, nextMatch, lastMatch) {
+      const candidateMatch = nextMatch || lastMatch || clubMatches[0] || null;
+      if (candidateMatch) {
+        if (matchesClub(candidateMatch.home, club) && candidateMatch.homeIcon) return candidateMatch.homeIcon;
+        if (matchesClub(candidateMatch.away, club) && candidateMatch.awayIcon) return candidateMatch.awayIcon;
+      }
+      return club.fallbackLogo || "";
+    }
+
+    function buildClubViewData(club, bundlesByLeague) {
+      const allMatches = Object.values(bundlesByLeague).flatMap(b => b.matches);
+      const clubMatches = allMatches
+        .filter(m => matchesClub(m.home, club) || matchesClub(m.away, club))
+        .sort((a, b) => a.date - b.date);
+
+      const pastMatches = clubMatches.filter(m => m.finished).sort((a, b) => b.date - a.date);
+      const lastMatch = pastMatches[0] || null;
+
+      const nowTs = Date.now();
+      const upcomingMatches = clubMatches
+        .filter(m => !m.finished && (m.isLive || m.date >= nowTs - 3 * 60 * 60 * 1000))
+        .sort((a, b) => {
+          if (a.isLive !== b.isLive) return a.isLive ? -1 : 1;
+          return a.date - b.date;
+        });
+      const nextMatch = upcomingMatches[0] || clubMatches.filter(m => !m.finished)[0] || null;
+
+      const referenceMatch = nextMatch || lastMatch;
+      const detectedLeague = referenceMatch ? referenceMatch.leagueName : "Bundesliga";
+      const activeBundle = referenceMatch ? bundlesByLeague[referenceMatch.leagueKey] : null;
+      const ownStats = activeBundle ? computeTeamStats(club.name, activeBundle.matches, activeBundle.tableRows) : null;
+      const rankLabel = ownStats && ownStats.rank
+        ? `Platz ${ownStats.rank} (${ownStats.points} Pkt · ${ownStats.goalsFor}:${ownStats.goalsAgainst}) · `
+        : "";
+
+      const logoUrl = resolveClubLogo(club, clubMatches, nextMatch, lastMatch);
+      const badgeInner = logoUrl
+        ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(club.name)}" loading="lazy" onerror="this.remove();this.parentNode.textContent='${escapeHtml(club.short)}';">`
+        : escapeHtml(club.short);
+
+      const lastResultHtml = renderCompactLastResultCard(club, lastMatch);
+      const nextHtml = renderNextMatchHTML(nextMatch, club, nextMatch ? bundlesByLeague[nextMatch.leagueKey] : null);
+
+      const nextCardHtml = `
+        <article class="card" style="--club-color:${club.color}">
+          <div>
+            <div class="club-header">
+              <div class="club-badge" style="background:${club.badgeBg}; color:${club.color};">
+                ${badgeInner}
+              </div>
+              <div class="club-title-wrap">
+                <h4 class="club-title">${escapeHtml(club.name)}</h4>
+                <div class="club-meta">${escapeHtml(rankLabel)}${escapeHtml(detectedLeague)} · ${escapeHtml(club.nickname)}</div>
+              </div>
+            </div>
+            ${nextHtml}
+          </div>
+        </article>
+      `;
+
+      return {
+        lastResultHtml,
+        nextCardHtml,
+        nextMatch
+      };
+    }
+
+    function updateLiveAutoRefresh(hasLiveMatches) {
+      const indicator = $("live-auto-indicator");
+      if (hasLiveMatches) {
+        if (indicator) indicator.style.display = "inline-block";
+        if (!liveRefreshTimer) {
+          liveRefreshTimer = setInterval(() => {
+            if (!document.hidden) {
+              loadAllClubData({ silent: true });
+            }
+          }, LIVE_REFRESH_INTERVAL_MS);
+        }
+      } else {
+        if (indicator) indicator.style.display = "none";
+        if (liveRefreshTimer) {
+          clearInterval(liveRefreshTimer);
+          liveRefreshTimer = null;
+        }
+      }
+    }
+
+    async function loadAllClubData(options = {}) {
+      const { silent = false } = options;
+      const lastResultsContainer = $("last-results-container");
+      const container = $("cards-container");
+      const statusText = $("status-text");
+      matchMetaStore.clear();
+
+      if (!silent) {
+        lastResultsContainer.innerHTML = `
+          <p style="color:var(--muted); font-size:12px; grid-column:1 / -1; padding:10px;">
+            Lade letzte Ergebnisse …
+          </p>
+        `;
+        container.innerHTML = `
+          <p style="color:var(--muted); font-size:13px; grid-column:1 / -1; padding:30px; text-align:center;">
+            Lade Spieldaten &amp; Tabellen für Hamburger SV, Werder Bremen, 1. FC Köln und FC St. Pauli …
+          </p>
+        `;
+      }
+      statusText.textContent = "Lade Spielpläne & Tabellen von OpenLigaDB …";
+
+      try {
+        const [bl1Bundle, bl2Bundle] = await Promise.all([
+          fetchLeagueBundle("bl1"),
+          fetchLeagueBundle("bl2")
+        ]);
+
+        const bundlesByLeague = { bl1: bl1Bundle, bl2: bl2Bundle };
+        const totalMatches = bl1Bundle.matches.length + bl2Bundle.matches.length;
+        if (!totalMatches) {
+          const detail = bl1Bundle.error || bl2Bundle.error || "OpenLigaDB gerade nicht erreichbar.";
+          throw new Error(detail);
+        }
+
+        const renderedResults = TARGET_CLUBS.map(club => buildClubViewData(club, bundlesByLeague));
+        lastResultsContainer.innerHTML = renderedResults.map(r => r.lastResultHtml).join("");
+        container.innerHTML = renderedResults.map(r => r.nextCardHtml).join("");
+
+        const hasAnyLive = renderedResults.some(r => r.nextMatch && r.nextMatch.isLive);
+        updateLiveAutoRefresh(hasAnyLive);
+
+        const timeStr = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+        const tableWarning = (bl1Bundle.tableRows.length === 0 && bl2Bundle.tableRows.length === 0) ? " · Tabelle n.v." : "";
+        statusText.textContent = `Live-Stand: ${timeStr} Uhr (OpenLigaDB${tableWarning})`;
+
+        // Sequenzieller Abruf zur Schonung des Free-Tier-Limits (nutzt Cache bei Live-Auto-Refresh)
+        const seenMatchIds = new Set();
+        for (const r of renderedResults) {
+          if (r.nextMatch && !seenMatchIds.has(r.nextMatch.matchID)) {
+            seenMatchIds.add(r.nextMatch.matchID);
+            const calledApi = await requestPredictionForMatch(r.nextMatch.matchID, false);
+            if (calledApi) {
+              await sleep(1500);
+            }
+          }
+        }
+      } catch (err) {
+        updateLiveAutoRefresh(false);
+        lastResultsContainer.innerHTML = `
+          <p style="color:#fca5a5; font-size:12px; grid-column:1 / -1; padding:8px;">
+            Ergebnisse konnten nicht geladen werden.
+          </p>
+        `;
+        container.innerHTML = `
+          <div style="grid-column:1 / -1; background:#241217; border:1px solid #7f1d1d; padding:20px; border-radius:14px; text-align:center;">
+            <p style="color:#fca5a5; font-size:14px; font-weight:700;">OpenLigaDB gerade nicht erreichbar</p>
+            <p style="color:#fecaca; font-size:12px; margin-top:4px;">${escapeHtml(err.message)}</p>
+            <button type="button" onclick="loadAllClubData()" class="btn-refresh" style="margin:14px auto 0;">Erneut versuchen</button>
+          </div>
+        `;
+        statusText.textContent = "Verbindungsfehler (OpenLigaDB)";
+      }
+    }
+
+    $("cards-container").addEventListener("click", event => {
+      const btn = event.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-action");
+      const matchId = btn.getAttribute("data-match-id");
+
+      if (action === "open-key") {
+        toggleApiKeyPanel();
+      } else if (action === "retry-tip" && matchId) {
+        requestPredictionForMatch(matchId, false);
+      } else if (action === "refresh-tip" && matchId) {
+        requestPredictionForMatch(matchId, true);
+      }
+    });
+
+    // Bei erster Nutzer-Interaktion Vollbild versuchen (falls im normalen Browser-Tab geöffnet)
+    document.addEventListener("pointerdown", function tryAutoFullscreenOnce() {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        requestAppFullscreen();
+      }
+      document.removeEventListener("pointerdown", tryAutoFullscreenOnce);
+    }, { once: true });
+
+    initPwaMetadata();
+    updateFullscreenButtonUI();
+    updateKeyStatusUI();
+    loadAllClubData();
+  </script>
+</body>
+</html>

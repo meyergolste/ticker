@@ -1,0 +1,19 @@
+{
+  "name": "Mölders-Tiefbau Fußball-Ticker",
+  "short_name": "Fußball-Ticker",
+  "description": "Live-Spielstände, Tabellen & KI-Prognosen für HSV, Werder Bremen, 1. FC Köln und FC St. Pauli.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061323",
+  "theme_color": "#061323",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
